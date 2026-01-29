@@ -1,0 +1,38 @@
+flowchart LR
+    %% Actors
+    User((User))
+    Admin((Admin))
+
+    %% System
+    App[FinTrack App]
+
+    %% Auth & Profile
+    User -->|Register| App
+    User -->|Login| App
+    User -->|Reset Password| App
+    User -->|Update Profile| App
+
+    %% Transactions
+    User -->|Add Transaction| App
+    User -->|Edit Transaction| App
+    User -->|Delete Transaction| App
+    User -->|View Transactions| App
+
+    %% Budgets
+    User -->|Set Monthly Budget| App
+    User -->|Allocate Category Budgets| App
+    User -->|View Budget Summary| App
+
+    %% Notifications
+    User -->|View In-App Alerts| App
+    User -->|Mark Alerts Read| App
+
+    %% Analytics
+    User -->|View Stats/Charts| App
+    User -->|Export CSV| App
+
+    %% Admin actions (if enabled)
+    Admin -->|View Users| App
+    Admin -->|Review Transactions| App
+    Admin -->|Resolve Support Issues| App
+

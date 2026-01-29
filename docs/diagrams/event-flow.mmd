@@ -1,0 +1,50 @@
+flowchart LR
+    %% Actors
+    U[User]
+    Admin[Admin]
+
+    %% Client
+    App[FinTrack iOS App]
+    UI[Notification Center UI]
+
+    %% Firebase
+    Auth[Firebase Auth]
+    FS[(Cloud Firestore)]
+    Storage[(Cloud Storage)]
+
+    %% Services
+    Email[Resend/Email Provider]
+    Rules[Firestore Security Rules]
+
+    %% Auth flow
+    U -->|Sign up / Login| App
+    App -->|Auth request| Auth
+    Auth -->|Auth session (uid)| App
+    App -->|Create user profile| FS
+
+    %% Transactions flow
+    U -->|Add/Edit/Delete Transaction| App
+    App -->|Write transaction doc| FS
+    FS -->|Realtime updates| App
+
+    %% Budgets flow
+    U -->|Set Monthly Budget| App
+    U -->|Set Category Budgets| App
+    App -->|Write budgets| FS
+    FS -->|Realtime updates| App
+
+    %% Notifications flow
+    App -->|Evaluate thresholds| App
+    App -->|Create in-app alert| FS
+    App -->|Send email alert| Email
+    U -->|Tap bell icon| UI
+    UI -->|Read notifications| FS
+
+    %% Storage (optional receipts)
+    App -->|Upload receipt (optional)| Storage
+    Storage -->|Receipt URL| FS
+
+    %% Security
+    Rules -.-> FS
+    Admin -->|Support/Admin tools| App
+

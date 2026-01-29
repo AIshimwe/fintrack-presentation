@@ -1,0 +1,26 @@
+[
+  {
+    "id": "A40C4B82-E7A4-4A3C-9B67-C195CE7D0A23",
+    "type": "income",
+    "amount": 1500.0,
+    "category": "Salary",
+    "date": "2024-07-25T12:00:00Z",
+    "notes": "Monthly salary deposit."
+  },
+  {
+    "id": "2E9F6E83-206F-4C21-827D-5B0C06D94E8F",
+    "type": "expense",
+    "amount": 75.50,
+    "category": "Groceries",
+    "date": "2024-07-26T10:30:00Z",
+    "notes": "Weekly grocery shopping."
+  },
+  {
+    "id": "8B9B1605-A5D8-4C3F-903D-9D5C8D40C1A9",
+    "type": "expense",
+    "amount": 25.00,
+    "category": "Transport",
+    "date": "2024-07-27T15:45:00Z",
+    "notes": "Bus fare."
+  }
+]

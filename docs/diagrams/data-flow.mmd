@@ -1,0 +1,43 @@
+flowchart LR
+    %% External Entities
+    User((User))
+    Email[Email Provider]
+
+    %% Processes
+    App[FinTrack iOS App]
+    Auth[Firebase Auth]
+    RuleEngine[Budget/Alert Logic]
+
+    %% Data Stores
+    FS[(Cloud Firestore)]
+    Storage[(Cloud Storage)]
+
+    %% Auth
+    User -->|Credentials| App
+    App -->|Sign in/up| Auth
+    Auth -->|Auth session (uid)| App
+    App -->|Create user profile| FS
+
+    %% Transactions
+    User -->|Add/Edit/Delete Transaction| App
+    App -->|Write transaction| FS
+    FS -->|Realtime transaction stream| App
+
+    %% Budgets
+    User -->|Set Monthly Budget| App
+    User -->|Allocate Category Budgets| App
+    App -->|Write budgets| FS
+    FS -->|Realtime budgets| App
+
+    %% Alerts + Notifications
+    App -->|Evaluate thresholds| RuleEngine
+    RuleEngine -->|Create in-app notification| FS
+    RuleEngine -->|Send email alert| Email
+    FS -->|Notifications stream| App
+    App -->|Display popup| User
+
+    %% Optional receipts
+    User -->|Attach receipt| App
+    App -->|Upload file| Storage
+    Storage -->|Receipt URL| FS
+

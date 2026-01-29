@@ -1,0 +1,102 @@
+name: macOS CI - Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: List repository files
+        run: ls -la
+
+      - name: Detect Xcode project or workspace
+        id: detect
+        run: |
+          set -e
+          if [ -d "Fintrack 5.0.xcodeproj" ]; then
+            echo "project=Fintrack 5.0.xcodeproj" >> $GITHUB_OUTPUT
+          elif [ -f "Fintrack 5.0.xcodeproj/project.pbxproj" ]; then
+            echo "project=Fintrack 5.0.xcodeproj" >> $GITHUB_OUTPUT
+          elif [ -f "Fintrack 5.0.xcworkspace/contents.xcworkspacedata" ]; then
+            echo "workspace=Fintrack 5.0.xcworkspace" >> $GITHUB_OUTPUT
+          else
+            # try to auto-discover any .xcodeproj
+            proj=$(ls *.xcodeproj 2>/dev/null | head -n1 || true)
+            ws=$(ls *.xcworkspace 2>/dev/null | head -n1 || true)
+            if [ -n "$proj" ]; then
+              echo "project=$proj" >> $GITHUB_OUTPUT
+            elif [ -n "$ws" ]; then
+              echo "workspace=$ws" >> $GITHUB_OUTPUT
+            else
+              echo "no_project=1" >> $GITHUB_OUTPUT
+            fi
+          fi
+
+      - name: Show project detection
+        run: echo "Detected: ${{ steps.detect.outputs.project }} ${{ steps.detect.outputs.workspace }} ${{ steps.detect.outputs.no_project }}"
+
+      - name: List schemes
+        id: list_schemes
+        run: |
+          set -e
+          if [ -n "${{ steps.detect.outputs.project }}" ]; then
+            xcodebuild -list -project "${{ steps.detect.outputs.project }}" | tee schemes.txt || true
+          elif [ -n "${{ steps.detect.outputs.workspace }}" ]; then
+            xcodebuild -list -workspace "${{ steps.detect.outputs.workspace }}" | tee schemes.txt || true
+          else
+            echo "No Xcode project or workspace detected"; exit 1
+          fi
+          # extract first scheme name (if present)
+          scheme=$(sed -n '/Schemes:/,/^$/p' schemes.txt | tail -n +2 | sed -n '1p' | xargs || true)
+          if [ -z "$scheme" ]; then
+            echo "scheme=\"\"" >> $GITHUB_OUTPUT
+          else
+            echo "scheme=$scheme" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build (simulator, no code signing)
+        env:
+          SCHEME: ${{ steps.list_schemes.outputs.scheme }}
+        run: |
+          set -e
+          echo "Using scheme: $SCHEME"
+          # choose destination device
+          DEST='platform=iOS Simulator,name=iPhone 14'
+          if [ -n "${{ steps.detect.outputs.project }}" ]; then
+            xcodebuild clean build -project "${{ steps.detect.outputs.project }}" -scheme "$SCHEME" -destination "$DEST" -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO
+          else
+            xcodebuild clean build -workspace "${{ steps.detect.outputs.workspace }}" -scheme "$SCHEME" -destination "$DEST" -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO
+          fi
+
+      - name: Upload build results
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-result
+          path: result.xcresult
+
+      - name: Compress DerivedData (optional)
+        if: always()
+        run: |
+          set -e
+          mkdir -p build-artifacts || true
+          # attempt to find derived data products
+          derived=$(mktemp -d)
+          # copy build products if present
+          if [ -d "./DerivedData" ]; then
+            cp -r ./DerivedData "$derived/" || true
+          fi
+          tar -czf build-artifacts/deriveddata.tar.gz -C "$derived" . || true
+
+      - name: Upload derived data artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: derived-data
+          path: build-artifacts/deriveddata.tar.gz
